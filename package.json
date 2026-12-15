@@ -1,6 +1,7 @@
 {
   "name": "dte-chile",
   "description": "Servicio de facturación electrónica para el SII de Chile: emisión de DTE (33, 34, 46, 56, 61), recepción de DTE de proveedores y herramienta de certificación.",
+  "license": "MIT",
   "version": "0.1.0",
   "private": true,
   "type": "module",

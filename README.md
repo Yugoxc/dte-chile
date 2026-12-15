@@ -103,4 +103,4 @@ Eso significa que el camino de certificación está probado contra el SII real y
 
 ## Licencia
 
-Ver `LICENSE`.
+MIT. Ver [`LICENSE`](LICENSE). Se entrega sin garantía: cada empresa responde por los documentos que emite.
