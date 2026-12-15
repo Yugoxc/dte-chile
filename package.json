@@ -1,0 +1,58 @@
+{
+  "name": "dte-chile",
+  "description": "Servicio de facturación electrónica para el SII de Chile: emisión de DTE (33, 34, 46, 56, 61), recepción de DTE de proveedores y herramienta de certificación.",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.11.0",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "dev": "node --import tsx --watch src/web.ts",
+    "worker": "node --import tsx src/worker.ts",
+    "start": "node --import tsx src/web.ts",
+    "build": "prisma generate && tsc --noEmit",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --import tsx --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+    "db:migrate": "prisma migrate dev && prisma generate",
+    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1185.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@xmldom/xmldom": "^0.9.12",
+    "bwip-js": "^4.11.4",
+    "dotenv": "^18.0.10",
+    "fast-xml-parser": "^5.12.1",
+    "fastify": "^5.12.8",
+    "iconv-lite": "^0.7.3",
+    "node-forge": "^1.4.4",
+    "pdfkit": "^0.21.0",
+    "pg-boss": "^12.41.0",
+    "tsx": "^4.23.15",
+    "undici": "^8.14.1",
+    "xml-crypto": "^6.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^22.20.7",
+    "@types/node-forge": "^1.3.14",
+    "@types/pdfkit": "^0.17.7",
+    "eslint": "^9.39.5",
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma",
+      "esbuild"
+    ]
+  }
+}

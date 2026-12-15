@@ -1,0 +1,276 @@
+// dte-chile — modelo de datos de la etapa 1 (emisión).
+//
+// Prisma 7: la URL de la base vive en prisma.config.ts (CLI) y en el adapter (runtime).
+// El cliente generado queda en src/generated (no se commitea: lo genera `prisma generate`).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EstadoDocumento {
+  en_cola
+  firmado
+  enviado
+  aceptado
+  aceptado_con_reparos
+  rechazado
+  error
+  /// El SII dijo algo que el sistema no sabe interpretar (DNK, estado desconocido): un humano debe mirarlo.
+  /// No es final ni se sigue consultando solo; se sale de acá con una decisión operativa (docs/operacion.md).
+  revision
+}
+
+/// Empresa emisora (multiempresa desde el modelo; pensado para varias empresas).
+/// Certificado y clave van cifrados con AES-256-GCM (LLAVE_MAESTRA): nunca en claro.
+model Empresa {
+  id                   String   @id @default(cuid())
+  /// Formato canónico «76222222-1».
+  rut                  String   @unique
+  razonSocial          String
+  giro                 String
+  acteco               Int[]
+  direccion            String
+  comuna               String
+  ciudad               String
+  /// Correo de intercambio registrado en el SII.
+  correoIntercambio    String
+  /// 'certificacion' | 'produccion'
+  ambiente             String   @default("certificacion")
+  resolucionNumero     Int
+  resolucionFecha      DateTime @db.Date
+  /// Cuándo se pasó a producción (src/empresas/produccion.ts). Null mientras siga en certificación.
+  produccionDesde      DateTime?
+  certificadoCifrado   String
+  certificadoClaveCifrada String
+  certificadoVenceEl   DateTime
+  creadoEl             DateTime @default(now())
+
+  cafs       Caf[]
+  documentos Documento[]
+  envios     Envio[]
+  correos    CorreoProcesado[]
+  recibidos  Recibido[]
+}
+
+/// Código de Autorización de Folios. La llave privada del CAF va cifrada: jamás sale de la API.
+model Caf {
+  id                 String   @id @default(cuid())
+  empresaId          String
+  empresa            Empresa  @relation(fields: [empresaId], references: [id])
+  tipo               Int
+  /// 'certificacion' | 'produccion': el CAF no lo dice, lo declara quien lo carga. Un CAF solo
+  /// sirve para documentos de su ambiente; nunca se mezclan. El mismo rango puede existir una vez
+  /// por ambiente (el SII entrega rangos independientes en maullin y en palena).
+  ambiente           String
+  desde              Int
+  hasta              Int
+  /// Próximo folio a entregar (desde ≤ siguiente ≤ hasta+1; hasta+1 = agotado).
+  siguiente          Int
+  xmlCifrado         String
+  llavePrivadaCifrada String
+  autorizadoEl       DateTime @db.Date
+  activo             Boolean  @default(true)
+  creadoEl           DateTime @default(now())
+
+  documentos Documento[]
+
+  @@unique([empresaId, tipo, ambiente, desde])
+  @@index([empresaId, tipo, activo])
+}
+
+model Servicio {
+  id             String   @id @default(cuid())
+  nombre         String   @unique
+  /// sha256 (hex) del token; el token en claro se muestra una sola vez al crearlo.
+  tokenHash      String   @unique
+  /// RUTs que este servicio puede operar.
+  empresas       String[]
+  webhookUrl     String?
+  /// Secreto HMAC del webhook (se muestra al crear el servicio).
+  webhookSecreto String?
+  creadoEl       DateTime @default(now())
+
+  documentos Documento[]
+  auditorias Auditoria[]
+}
+
+model Documento {
+  id                String          @id @default(cuid())
+  empresaId         String
+  empresa           Empresa         @relation(fields: [empresaId], references: [id])
+  servicioId        String
+  servicio          Servicio        @relation(fields: [servicioId], references: [id])
+  /// Header Idempotency-Key: misma clave + mismo cuerpo = mismo documento.
+  claveIdempotencia String
+  /// sha256 del cuerpo canónico + RUT de la empresa: misma clave con otro cuerpo es un conflicto (409).
+  huellaSolicitud   String
+  tipo              Int
+  /// 'certificacion' | 'produccion': se fija al crear el documento (= ambiente de la empresa en ese
+  /// momento) y no cambia. Manda sobre el de la empresa para elegir CAF, host del SII y token, de
+  /// modo que un documento de certificación que se reanuda tras pasar a producción sigue en maullin.
+  ambiente          String
+  folio             Int?
+  cafId             String?
+  caf               Caf?            @relation(fields: [cafId], references: [id])
+  estado            EstadoDocumento @default(en_cola)
+  receptorRut       String
+  fechaEmision      DateTime        @db.Date
+  montoTotal        Int
+  solicitud         Json
+  /// Clave R2 del EnvioDTE firmado (se guarda antes de subir: permite reanudar sin otro folio).
+  xmlClave          String?
+  pdfClave          String?
+  /// Cuándo se completó la entrega (PDF guardado y correo enviado, o nada que enviar). Evita repetir el correo.
+  entregadoEl       DateTime?
+  /// Cuándo salió el EnvioDTE de intercambio al correo oficial del receptor. Se marca apenas el envío tiene éxito:
+  /// si después falla el correo de contacto y la entrega se reintenta, el receptor no recibe el mismo folio otra vez.
+  intercambioEnviadoEl DateTime?
+  envioId           String?
+  envio             Envio?          @relation(fields: [envioId], references: [id])
+  detalleEstado     String?
+  /// Alertas ya enviadas por este documento: { tipo: fecha ISO }. Una por tipo, para que
+  /// avisar de un problema no silencie otro distinto del mismo documento.
+  alertas           Json            @default("{}")
+  /// Fallos inesperados SEGUIDOS del worker sobre este documento (excepciones que no son del SII).
+  /// Al llegar a 5 se detiene en vez de reintentar para siempre y en silencio; un paso bueno lo reinicia.
+  fallosInesperados Int             @default(0)
+  /// Cuándo está agendada la próxima acción del worker sobre este documento (para no recogerlo antes de tiempo).
+  reintentoEl       DateTime?
+  creadoEl          DateTime        @default(now())
+  actualizadoEl     DateTime        @updatedAt
+
+  /// La clave es por servicio Y empresa: el mismo servicio opera varias empresas con claves que pueden repetirse.
+  @@unique([servicioId, empresaId, claveIdempotencia])
+  /// El folio es único por ambiente: certificación y producción numeran por separado desde 1.
+  @@unique([empresaId, ambiente, tipo, folio])
+  @@index([empresaId, fechaEmision])
+}
+
+model Envio {
+  id             String    @id @default(cuid())
+  empresaId      String
+  empresa        Empresa   @relation(fields: [empresaId], references: [id])
+  /// Último trackId recibido del SII (el que se consulta).
+  trackId        String?
+  /// Todos los trackId que el SII entregó por este documento (si hubo más de una subida, ninguno se pierde).
+  trackIds       String[]  @default([])
+  estado         String    @default("pendiente")
+  /// Hay una subida que pudo haber llegado al SII sin que sepamos el resultado (timeout, corte, 5xx,
+  /// o el proceso murió subiendo). Mientras esté en true NO se vuelve a subir sin verificar.
+  subidaAmbigua  Boolean   @default(false)
+  /// Respuestas «no recibido» (FAU) de consultarDte desde que la subida quedó ambigua; con 3 seguidas, separadas, se permite repetir.
+  verificacionesNoRecibido Int @default(0)
+  /// Referencia del espaciado: cuándo quedó ambigua la subida o cuándo fue la última consulta «no recibido».
+  ultimaVerificacion DateTime?
+  xmlClave       String
+  intentos       Int       @default(0)
+  proximoIntento DateTime?
+  respuesta      Json?
+  creadoEl       DateTime  @default(now())
+
+  documentos Documento[]
+}
+
+model Auditoria {
+  id         String    @id @default(cuid())
+  servicioId String?
+  servicio   Servicio? @relation(fields: [servicioId], references: [id])
+  accion     String
+  empresaRut String
+  documentoId String?
+  datos      Json
+  creadoEl   DateTime  @default(now())
+
+  @@index([empresaRut, creadoEl])
+}
+
+/// Directorio del SII de contribuyentes autorizados a emitir DTE, con su correo de intercambio oficial.
+/// Se sincroniza una vez al día (trabajo `sincronizar-directorio`). El XML de intercambio va a este correo,
+/// no al `correoContacto` que declare quien pide el documento. Por ambiente: certificación y producción
+/// tienen directorios distintos.
+model ContribuyenteAutorizado {
+  /// 'certificacion' | 'produccion'
+  ambiente         String
+  /// Formato canónico «76123456-0».
+  rut              String
+  razonSocial      String
+  resolucionNumero Int
+  resolucionFecha  DateTime @db.Date
+  correoIntercambio String
+  /// Última sincronización que vio esta fila; las que no se ven más en el archivo se borran por esta fecha.
+  actualizadoEl    DateTime
+
+  @@id([ambiente, rut])
+}
+
+/// Un correo del buzón de recepción que ya se revisó (se escribe al terminar de procesarlo; sin fila = se
+/// reintenta en la próxima vuelta). `mensajeId` es el id inmutable de Graph. Un correo en `error` no se
+/// reintenta solo: se borra la fila para reprocesarlo (docs/operacion.md).
+model CorreoProcesado {
+  id                String   @id @default(cuid())
+  empresaId         String
+  empresa           Empresa  @relation(fields: [empresaId], references: [id])
+  mensajeId         String   @unique
+  internetMessageId String
+  remitente         String
+  recibidoEl        DateTime
+  /// 'sin_envio' | 'procesado' | 'ilegible' | 'error'
+  resultado         String
+  detalle           String?
+  procesadoEl       DateTime
+}
+
+enum EstadoRecibido {
+  recibido
+  aceptado
+  reclamado
+  aceptado_tacito
+  rechazado_recepcion
+}
+
+/// DTE de un proveedor recibido por intercambio. Montos BigInt: no se puede rechazar lo que otro emitió.
+model Recibido {
+  id                String         @id @default(cuid())
+  empresaId         String
+  empresa           Empresa        @relation(fields: [empresaId], references: [id])
+  ambiente          String
+  /// Formato canónico «76555444-3».
+  emisorRut         String
+  emisorRazonSocial String
+  tipo              Int
+  folio             Int
+  fechaEmision      DateTime       @db.Date
+  montoNeto         BigInt?
+  montoExento       BigInt?
+  montoIva          BigInt?
+  montoTotal        BigInt
+  /// Clave R2 del EnvioDTE original. Si un envío traía varios DTE, todos apuntan al mismo objeto (el del primero).
+  xmlClave          String
+  /// `mensajeId` (id de Graph) del correo por el que llegó; reprocesar ese mismo correo no cuenta como «repetido».
+  correoId          String
+  estado            EstadoRecibido @default(recibido)
+  codigoRecepcion   Int
+  /// La firma y el timbre prueban integridad, NO autenticidad (el certificado y el CAF vienen dentro del documento).
+  firmaOk           Boolean
+  tedOk             Boolean
+  accionSii         String?
+  accionEl          DateTime?
+  /// Marca de «hay una acción en curso hacia el SII» (se toma con un UPDATE condicional y se suelta al terminar):
+  /// evita que dos POST /accion lleguen al SII a la vez. Una marca de más de 5 minutos se considera caída.
+  accionEnCursoEl   DateTime?
+  fechaRecepcionSii DateTime?
+  /// Fin del plazo de reclamo (8 días corridos desde la recepción en el SII). Null hasta conocer esa fecha.
+  plazoVenceEl      DateTime?
+  alertas           Json           @default("{}")
+  creadoEl          DateTime       @default(now())
+  actualizadoEl     DateTime       @updatedAt
+
+  /// Con el ambiente: el folio N de una prueba (NroResol 0) y el folio N real del mismo emisor son documentos distintos.
+  @@unique([empresaId, ambiente, emisorRut, tipo, folio])
+}
+

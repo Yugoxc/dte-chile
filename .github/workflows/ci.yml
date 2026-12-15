@@ -1,0 +1,51 @@
+# CI de PRs: typecheck + pruebas + lint. Las pruebas necesitan Postgres y xmllint
+# (validación contra los XSD del SII), por eso se levantan acá.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: typecheck · test · lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: postgresql://sii:sii@localhost:5432/sii
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: sii
+          POSTGRES_PASSWORD: sii
+          POSTGRES_DB: sii
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sii -d sii"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - run: pnpm install --frozen-lockfile
+      # El código importa el cliente desde src/generated (no se commitea).
+      - run: pnpm prisma generate
+      - run: pnpm db:deploy
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm lint

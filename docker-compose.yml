@@ -1,0 +1,23 @@
+# Solo la base de datos de DESARROLLO y pruebas. Puerto 54330 a propósito para
+# no chocar con otros Postgres locales.
+name: dte-chile
+services:
+  db:
+    image: postgres:16
+    container_name: dte-chile-db-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sii
+      POSTGRES_PASSWORD: sii
+      POSTGRES_DB: sii
+    ports:
+      - "127.0.0.1:54330:5432"
+    volumes:
+      - dte-chile-pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sii -d sii"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  dte-chile-pgdata-dev:

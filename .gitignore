@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.*
+!.env.ejemplo
+dist
+*.pfx
+*.p12
+secretos/
+
+src/generated
+

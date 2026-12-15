@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<soap:Body>
+<ns2:listarEventosHistDocResponse xmlns:ns2="http://ws.registroreclamodte.diii.sdi.sii.cl">
+<return><codResp>0</codResp><descResp>OK</descResp><listaEventosDoc xsi:nil="true"/><listaEventosDoc><codEvento>ACD</codEvento><descEvento>Acepta Contenido del Documento</descEvento><rutResponsable>76222222</rutResponsable><dvResponsable>7</dvResponsable><fechaEvento>06-12-2026 18:05:30</fechaEvento></listaEventosDoc><listaEventosDoc xsi:nil="true"/></return>
+</ns2:listarEventosHistDocResponse>
+</soap:Body>
+</soap:Envelope>

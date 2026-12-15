@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+<soap:Body>
+<soap:Fault>
+<faultcode>soap:Server</faultcode>
+<faultstring>cl.sii.sdi.diii.registroreclamodte.exception.RegistroReclamoException</faultstring>
+<detail><ns2:Exception xmlns:ns2="http://ws.registroreclamodte.diii.sdi.sii.cl"><message>Token de sesión inválido</message></ns2:Exception></detail>
+</soap:Fault>
+</soap:Body>
+</soap:Envelope>

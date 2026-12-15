@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+<soap:Body>
+<ns2:listarEventosHistDocResponse xmlns:ns2="http://ws.registroreclamodte.diii.sdi.sii.cl">
+<return><codResp>0</codResp><descResp>OK</descResp><listaEventosDoc><codEvento>ERM</codEvento><descEvento>Otorga Recibo de Mercaderías o Servicios</descEvento><rutResponsable>76222222</rutResponsable><dvResponsable>7</dvResponsable><fechaEvento>07-12-2026 09:15:00</fechaEvento></listaEventosDoc><listaEventosDoc><codEvento>ACD</codEvento><descEvento>Acepta Contenido del Documento</descEvento><rutResponsable>76222222</rutResponsable><dvResponsable>7</dvResponsable><fechaEvento>06-12-2026 18:05:30</fechaEvento></listaEventosDoc></return>
+</ns2:listarEventosHistDocResponse>
+</soap:Body>
+</soap:Envelope>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+<soap:Body>
+<ns2:listarEventosHistDocResponse xmlns:ns2="http://ws.registroreclamodte.diii.sdi.sii.cl">
+<return><codResp>0</codResp><descResp>OK</descResp></return>
+</ns2:listarEventosHistDocResponse>
+</soap:Body>
+</soap:Envelope>
