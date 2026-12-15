@@ -89,9 +89,9 @@ Todo el desarrollo se hace contra el **ambiente de certificación** del SII (`ma
 
 ## Estado honesto
 
-Desarrollado por una empresa chilena que lo usa como su software propio de facturación. A diciembre de 2026 esa empresa aprobó en el SII el set de pruebas, la simulación y el intercambio; las muestras impresas están en revisión. Aún no se ha usado en producción.
+Desarrollado por una empresa chilena que lo usa como su software propio de facturación. En diciembre de 2026 esa empresa completó con este código la certificación del SII: aprobó el set de pruebas, la simulación, el intercambio y las muestras impresas, y su representante legal hizo la declaración de cumplimiento. Recién está empezando a emitir en producción.
 
-Eso significa que el camino de certificación está probado contra el SII real y el camino de producción no. Hay constantes y comportamientos marcados `VERIFICAR` en el código: son supuestos que el SII no documenta y que solo se pueden confirmar con tráfico real.
+Eso significa que el camino de certificación está probado de punta a punta contra el SII real y el de producción tiene todavía poco uso. Hay constantes y comportamientos marcados `VERIFICAR` en el código: son supuestos que el SII no documenta y que solo se pueden confirmar con tráfico real.
 
 ## Aviso legal
 

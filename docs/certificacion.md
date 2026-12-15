@@ -1,6 +1,6 @@
 # Certificación del SII como emisor con software propio
 
-Esta guía describe, paso a paso, cómo una empresa chilena obtiene del SII la autorización para emitir DTE con **software propio**, usando `scripts/certificacion.ts`. Se escribió a partir de una certificación **en curso** en diciembre de 2026: la empresa aprobó el set de pruebas, la simulación y el intercambio, y las muestras impresas estaban en revisión. Las etapas 5 y 6 (declaración de cumplimiento, autorización y paso a producción) **aún no se han vivido**: se describen según lo que el SII indica, y están marcadas como tales.
+Esta guía describe, paso a paso, cómo una empresa chilena obtiene del SII la autorización para emitir DTE con **software propio**, usando `scripts/certificacion.ts`. Se escribió a partir de una certificación **completa**, hecha en diciembre de 2026: la empresa aprobó el set de pruebas, la simulación, el intercambio y las muestras impresas, e hizo la declaración de cumplimiento. El paso a producción (etapa 6) está documentado según el código y lo que indica el SII.
 
 Dos avisos antes de empezar:
 
@@ -19,7 +19,7 @@ Dos avisos antes de empezar:
 | 5. Declaración de cumplimiento | El representante legal declara que cumple los requisitos. El SII autoriza a la empresa como emisora. | Portal del SII. |
 | 6. Producción | CAF de producción y paso de ambiente. | [operacion.md](operacion.md#6-paso-a-producción). |
 
-Qué está verificado en la práctica: las etapas 1, 2 y 3 se completaron y el SII las aprobó; la 4 se subió y está en revisión (el resultado no se conoce todavía); las 5 y 6 no se han ejecutado.
+Qué está verificado en la práctica: las etapas 0 a 5 se completaron con el SII real. La 6 es el paso a producción de cada empresa.
 
 Todas las etapas técnicas corren contra el **ambiente de certificación** (`maullin.sii.cl`). El script se niega a correr si la empresa no está en `certificacion`.
 
@@ -226,18 +226,23 @@ El SII revisa que tu PDF cumpla el formato de impresión: timbre PDF417 legible,
 
 7. Cuando todo está en verde, **«Enviar al SII»**.
 
-La revisión la hace una persona del SII y **puede tardar días hábiles**. A diciembre de 2026 las muestras de la empresa que probó este proceso seguían en revisión, así que no hay todavía un resultado final que contar aquí.
+La revisión la hace una persona del SII. En el caso real, las muestras se enviaron cerca de la medianoche y el correo de aprobación (de `certificacion_impresos_dte@sii.cl`, al correo de contacto de la empresa) llegó a la mañana siguiente, en la **primera revisión**. Puede tardar más: no cuentes con que sea igual.
 
 ## 5. Declaración de cumplimiento y autorización
 
-> Esta etapa y la siguiente **aún no se han ejecutado** con este software: son lo que el SII indica, no una experiencia vivida.
+Con las muestras aprobadas, el correo del SII lo dice: el **representante legal** debe hacer la **declaración de cumplimiento** en el portal.
 
-Cuando el SII da por buenas las etapas, el **representante legal** firma la **declaración de cumplimiento de requisitos** en el portal. Después el SII **autoriza a la empresa como emisora** de DTE y entrega la **resolución de producción** (número y fecha).
+1. En el menú del ambiente de certificación (`maullin.sii.cl/cvc/dte/certificacion_dte.html`) entra a **«Declaración de Cumplimiento de Requisitos»**, con el certificado del representante legal.
+2. La página pide marcar que la empresa cuenta con procedimientos para: gestión de CAF, foliación controlada, respaldo de documentos, envío al SII, intercambio con otros contribuyentes (incluido el recibo de mercaderías de la Ley 19.983), cuadratura de envíos aceptados, rechazados y con reparos, y administración de contingencias. **El SII puede auditarlo**: tenlos escritos de verdad, no solo marcados.
+3. Abajo lista los tipos que quedarán autorizados, según las actividades de la empresa. Revisa que estén todos los que vas a emitir.
+4. Al confirmar, el SII responde que la empresa «ha cumplido con los requisitos para ser emisor» y muestra los **correos y usuarios que pasan a producción**.
+
+**Revisa ahí el correo de intercambio («Mail Contacto Empresas»).** Es donde los proveedores mandarán sus DTE en producción, y debe ser el buzón que lee el servicio (`BUZON_RECEPCION`, ver [configuracion.md](configuracion.md)). En el caso real no coincidía con el buzón configurado, y nada en el proceso lo advierte.
 
 Con eso:
 
 1. Pide los **CAF de producción** (los de certificación no sirven) y cárgalos con `ambiente = produccion`.
-2. Registra en el SII el **correo de intercambio** de la empresa.
+2. Confirma en el SII que el **correo de intercambio** de la empresa es el buzón que lee el servicio.
 3. Corre el paso a producción: [operacion.md](operacion.md#6-paso-a-producción) (`scripts/pasar-a-produccion.ts`).
 
 ## Errores conocidos del SII y cómo se resolvieron
@@ -248,7 +253,7 @@ Cada lección lleva una etiqueta que dice cuánta confianza tiene:
 - **Causa clara**: el mensaje del SII dice qué falla y el código lo evita; el código vigente fue aceptado por el SII, pero no se hizo un envío aislado que pruebe ese arreglo solo.
 - **Hipótesis**: se aplicó una corrección que parece razonable; no se pudo aislar su efecto.
 
-En conjunto, el código vigente tiene todos estos arreglos y con él el SII aprobó el set de pruebas, la simulación y el intercambio.
+En conjunto, el código vigente tiene todos estos arreglos y con él el SII aprobó todas las etapas de la certificación.
 
 ### «Line too long (4090)»: líneas demasiado largas
 
